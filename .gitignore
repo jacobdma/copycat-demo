@@ -112,3 +112,20 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# OS files
+.DS_Store
+.AppleDouble
+Thumbs.db
+Desktop.ini
+
+# Personal editor files
+.idea/
+.vscode/
+*.swp
+*~.nib
+
+# Claude Code session data and local settings
+.claude/
+CLAUDE.local.md
+docs/
