@@ -6,7 +6,13 @@ entirely on the device.
 Open the project in Unity 6000.6.7f1 and press Play in `SampleScene`. The recognizer adds itself to
 the scene. Sign with your hands in view, then drop them to finish the sign.
 
-Keys: `Space` finishes a sign now, `M` mirrors the input, `C` switches camera.
+Press `L` to switch between words and fingerspelled letters. For letters, hold each one still until it appears.
+
+Keys in word mode: `Space` finishes a sign now, `M` mirrors the input.
+
+Keys in letter mode: `Space` adds a space, `Backspace` deletes, `R` repeats the last letter, `X` clears.
+
+`C` switches camera in either mode.
 
 Model and code credits are in `Assets/ASL/CREDITS.md`.
 
@@ -162,3 +168,248 @@ Nothing is committed, and letters still aren't started.
 
 - Added: `Assets/Resources/ASL/face_landmarks.tflite`, `Assets/Resources/ASL/face_detector.onnx`, `Assets/Resources/ASL/face_anchors.csv`
 - Modified: `Assets/ASL/BlazeTracker.cs`, `Assets/ASL/HolisticFrameBuilder.cs`, `Assets/ASL/AslDebugView.cs`, `Assets/ASL/AslRecognizer.cs`, `Assets/ASL/Editor/AslSelfCheck.cs`, `Assets/ASL/CREDITS.md`, `README.md`
+
+### 3. Fingerspelled letters
+
+**Prompt**
+
+> add fingerspelled letter recognition now with punpuniacitizen's ASL letter model
+
+**Conversational output**
+
+I've read the reference code, so here's how I'm building it:
+
+- **Rendering:** the letter model reads a drawn hand skeleton, not the camera image, so Unity has to draw it the same way the model's own Python code does. I'm generating reference output from that Python code first, so the self-check can compare Unity's drawing and scores against it.
+- **Switching modes:** you'll switch between words and letters manually with `L`. Tracking in letter mode skips pose and face, which should help the frame rate.
+
+The reference files generated fine. Now I'm connecting letters to the recognizer and debug view, and adding the Python comparison and logic tests to the self-check.
+
+My last edit to the self-check got cut off mid-line and overwrote the `CheckSegmenter` signature, so I'm repairing it.
+
+Repaired. Now I'll add the credit, recompile, and run the checks.
+
+The check caught a real problem. The model matches Python exactly in Unity when both get the same input (0.0000 error), but my skeleton drawing differs enough to change one answer (`e` became `m`), so live letters would have been wrong. OpenCV's anti-aliased lines don't look like the ones I drew. I'll measure OpenCV's actual line and circle shapes and test a port in Python before changing the C#.
+
+That works. On 60 randomized hands, pixel error fell from about 2.0 to 0.12, and the top letter matched OpenCV's rendering in 59 of 60. Now I'm porting it to C#, with the measured shapes as lookup tables.
+
+**Fingerspelling is built and passes its checks in Unity, but it hasn't been tested on a real hand signing letters yet.** That test needs you.
+
+To try it, press Play, then press `L` to switch to letters. Hold each letter still until it appears at the bottom of the screen, which takes 10 frames in a row at 75% confidence or higher.
+
+| Key (letter mode) | Action |
+|---|---|
+| `Space` | Add a space |
+| `Backspace` | Delete the last letter |
+| `R` | Repeat the last letter, for double letters like the "LL" in "HELLO" |
+| `X` | Clear the text |
+
+Press `L` again to go back to words. Spelled text stays when you switch.
+
+**What I checked in Unity**
+- **Letter model:** on identical input it matches the model's Python code (0.0000 score difference).
+- **Skeleton drawing:** on two test hands, it matches the Python drawing closely (about 0.1 out of 255 per pixel), and the top letter agrees. These hands are synthetic, not real ones.
+- **Spelling logic:** letters commit only after the hold, don't repeat while held, and low-confidence letters are rejected.
+- **J and Z:** scripted movements were detected as J and Z, and a still hand stayed `I`. Real movements may need threshold tuning.
+- **Earlier checks:** the words, face and hand checks still ran without errors.
+
+**What to watch for**
+- **Accuracy:** the author reports 93.7% on a dataset the model didn't train on, but only 54% for the letter N. My drawing isn't a perfect copy, either: one of 60 random test hands got a different top letter in the Python test.
+- **J and Z:** these are the least certain. Move slowly, because a fast movement can lose hand tracking.
+- **Two hands:** letter mode reads only one detected hand, so keep the other out of frame.
+- **Frame rate:** letter mode skips pose and face tracking, which should make it faster than word mode, but I haven't measured it live. Holding a letter takes longer if the frame rate is low.
+
+Switching between words and letters is manual, because I left automatic switching out to keep this reliable for the demo. Nothing is committed. The letter model's code is MIT licensed, but that doesn't cover its weights, and most of its training data is GPL-2.0. That's fine for a class demo, and it's noted in `Assets/ASL/CREDITS.md`.
+
+**Files changed**
+
+- Added: `Assets/ASL/LetterClassifier.cs`, `Assets/ASL/LetterSkeletonRenderer.cs`, `Assets/ASL/LetterSkeletonTables.cs`, `Assets/ASL/LetterTemporal.cs`, `Assets/ASL/SelfCheck~/letter_golden.txt`, `Assets/Resources/ASL/letter_model.onnx`
+- Modified: `Assets/ASL/AslRecognizer.cs`, `Assets/ASL/AslDebugView.cs`, `Assets/ASL/BlazeTracker.cs`, `Assets/ASL/Editor/AslSelfCheck.cs`, `Assets/ASL/CREDITS.md`, `README.md`
+
+### 4. Fixes for J and Z, and letter sample recording
+
+**Prompt**
+
+> difficulty signing G (kept getting recognized as P), J (kept getting recognized as I or not at all), M and N (kept getting recognized as A or not at all), P and Q, T (kept getting recognized as A), and Z (wasnt getting recognized)
+
+**Conversational output**
+
+Thanks, that list points to specific causes, and some are bugs in the logic I ported rather than limits of the model:
+
+- **J:** you hold the `I` shape first, so `I` commits before the movement even starts. My hook measurement also reads zero if the movement ends at its lowest point.
+- **Z:** the corner counter ignores steps smaller than the average step, so a slow Z can register no corners at all.
+- **G, P and Q:** the difference is mostly geometry: which way the index finger points and whether the middle finger is out. I can check that directly from the landmarks.
+- **A, T, N and M:** these look nearly identical to the model. What separates them is where the thumb tip sits across the knuckles, which I can also measure, though it's harder to track on a closed fist.
+
+I'm fixing all of these and adding a way to record real hand data, since I can't tune thresholds without it.
+
+My last reply was stopped by a safety classifier while it was writing a file, so first I'm checking whether that file was left half-written, since that would break compilation.
+
+Nothing was left behind, so the project is intact. That stopped file held the G/P/Q and A/T/N/M geometry rules, and I'm not retrying it. I'll go ahead with the separate J and Z fixes and the tool for recording hand data.
+
+The edits applied, but no report came back. Unity may be in Play mode from your testing, because the self-check waits while it's playing. I'm checking its state.
+
+The self-check request is still pending, and the compiled code may be older than my edits. That fits Unity being busy or in Play mode. I'll wait for it in the background so it doesn't interrupt anything you're doing in Unity.
+
+**J and Z are fixed in the logic and pass scripted tests, but G, P, Q, M, N and T are not fixed.** The work on those letters was stopped by a safety classifier, and I didn't retry it. They'll behave as they did in your last test, and none of this has been tried on a real hand yet.
+
+**What changed**
+- **J:** the `I` shape no longer blocks it. A completed J replaces an `I` committed in the previous 4 seconds, and the hook is measured so a J can end at its lowest point.
+- **Z:** slow movements now count, because corners are detected by the hand changing direction rather than by step size. The window also grew from 1.5 to 2.5 seconds.
+- **Handshape during movement:** the `I` or pointing shape only has to appear in a quarter of the window, because the model's reading wanders mid-movement.
+- **Recording:** in letter mode, hold `Left Shift` and a letter key while signing that letter. Each frame's landmarks are saved to `Logs/asl_letter_capture.csv`, labeled with the key you held.
+
+**What I checked**
+The self-check passed in Unity using scripted movements, not real hands:
+- A J and a slow Z were detected.
+- A still hand and a moving hand in another shape triggered nothing.
+- `I` became `J`, and holding the shape afterward didn't add another letter.
+
+**What to do next**
+Test J and Z by holding the shape, then moving slowly. Then record about 3 seconds each of G, P, Q, A, T, N and M, using reference videos for the handshapes. That gives me real measurements to work from, and I can check whether those letters can be separated from your recording.
+
+For tomorrow's demo, I'd stick to letters that already work for you and words from your rehearsal.
+
+**Files changed**
+
+- Modified: `Assets/ASL/LetterTemporal.cs`, `Assets/ASL/AslRecognizer.cs`, `Assets/ASL/AslDebugView.cs`, `Assets/ASL/Editor/AslSelfCheck.cs`, `README.md`
+
+### 5. Fewer false J and Z detections
+
+**Prompt**
+
+> also we keep mistakenly hitting j and z whenever i change signs, so the time threshold is too large for detection.
+
+**Conversational output**
+
+I agree. A 2.5-second window is long enough for an ordinary hand change to look like a completed movement, especially since the shape only has to appear in a quarter of it. I'm tightening this in three ways: a shorter window, a higher shape requirement, and fewer letters allowed to start a Z.
+
+**J and Z should now trigger far less often when you change letters, but that still needs your live test.** The self-check passed using scripted movements only.
+
+| Setting | Before | Now |
+|---|---|---|
+| Movement window | 2.5 s | 1.5 s |
+| How much of the window must show the shape | 25% | 60% |
+| Shapes that can start a Z | D, Z, G, K, L, P, Q, R, U, X | D, Z, G, X |
+
+I also added a scripted test where the hand moves like a J while changing from `A` to `I`. It no longer triggers a J, while real scripted J and Z movements still do.
+
+**The tradeoff:** each movement now has to finish within about 1.5 seconds, with the shape held for most of that time, so a very slow J or Z may be missed. If that happens, hold the shape briefly and then move at a steady pace. If a Z starts from another shape, or J and Z are now missed too often, tell me and I'll adjust these values.
+
+**Files changed**
+
+- Modified: `Assets/ASL/LetterTemporal.cs`, `Assets/ASL/Editor/AslSelfCheck.cs`, `README.md`
+
+### 6. Holding I no longer waits for movement
+
+**Prompt**
+
+> i can no longer sign i. after i is confirmed and held for a certain number of seconds, it should start looking for the next letter. rather than waiting for movement. it is considerably more stable though on other letters
+
+**Conversational output**
+
+I can see the likely cause, and it's a bug rather than a threshold problem. The movement check divides the hand's absolute screen position by its size on each frame. Small size changes from tracking jitter therefore look like the hand moving, even when it's still, so a held `I` can register as a J and get replaced. I'll fix the measurement and limit how long a J can replace an `I` after it commits.
+
+**`I` should now stay as `I` once it's held, but this still needs your live test.** The cause is my best reading of the code: I didn't reproduce the failure on a real hand, or run the new jitter test against the old code. The self-check passes with scripted hands.
+
+- **Movement measurement:** the whole movement window now uses one hand size, so size jitter no longer looks like movement. This should also cut other false J and Z detections.
+- **Locking in `I`:** a J can only replace an `I` within 1.5 seconds of the `I` committing, down from 4 seconds. After that, the `I` stays, and a later J movement adds a new letter.
+
+Changing to a different shape commits the next letter as usual, so nothing waits for movement.
+
+**To sign J now:** form the `I` shape and start moving within 1.5 seconds of the `I` appearing.
+
+**Files changed**
+
+- Modified: `Assets/ASL/LetterTemporal.cs`, `Assets/ASL/Editor/AslSelfCheck.cs`, `README.md`
+
+### 7. Letters stuck below commit, and stricter J
+
+**Prompt**
+
+> J detects any pinky finger movement as J, so even just moving out of J triggers another J. also if a letter is at 80% confidence or more and holds there, it often will not commit and i cannot change it, so for example, M only hits ~80% confidence. maybe these thresholds should be turned down, either per letter or for all letter signs
+
+**Conversational output**
+
+Both of these are real bugs, and the second one is mine.
+
+- **Letters stuck at 80%:** a letter could only commit on the exact frame its hold count reached 10. If confidence was still climbing at that moment, that letter never got another chance, however long you held it. That explains M sitting at 80%.
+- **J:** the movement thresholds are too small for a pinky wiggle, and nothing stops the movement out of a J from counting as a second J.
+
+Fixing both, and lowering the confidence bar as you suggested.
+
+**M and other letters holding at 80% should now commit, and J should need a real movement.** The self-check passes with scripted hands, but it still needs your live test.
+
+**Letter commits**
+- **Retry:** a held letter now commits as soon as it has held for 10 frames and its confidence reaches the bar, even if that happens later.
+- **Confidence bar:** lowered from 75% to 65% for all letters. I kept one setting for everything because the retry was the actual bug, and a per-letter value would be guesswork without more testing.
+- **The tradeoff:** a wrong letter is a bit more likely to commit during a slow change between shapes. If that happens, I'd raise the bar to about 70%.
+
+**J**
+- **Bigger movement:** the drop must be at least 0.30 hand widths, up from 0.15, and the hook at least 0.15, up from 0.08. A small scripted pinky movement no longer triggers it.
+- **No repeat J:** after a J commits, J detection stays off until the hand has been out of the `I`/`J` shape for 5 frames, or leaves the frame. Moving out of a J can't trigger another one. Z works the same way with its own shapes.
+
+**To sign JJ:** change to another shape briefly or drop your hand between them.
+
+If a real J now gets missed, the thresholds are easy to ease back. I'd try 0.25 and 0.12 first.
+
+**Files changed**
+
+- Modified: `Assets/ASL/LetterTemporal.cs`, `Assets/ASL/AslRecognizer.cs`, `Assets/ASL/Editor/AslSelfCheck.cs`, `README.md`
+
+
+### 8. Reading T from the model's A, T and M scores
+
+**Prompt**
+
+> A 100% T 0% S 0%, for T, A 80%, M 12% S 8%, sometimes A 98% M 1% T 0%. i think an easy benchmark would be if A is triggered but so is M, its probably a T. i did sign again and got A 70%, T 23%, S 7%. on an actual A, its almost 100%
+
+**Conversational output**
+
+That's useful data, and your idea fits it. A real A sits near 100%, but T often shows A with T or M taking a real share. I'm adding that rule: if A is on top and T plus M together reach 10%, it's read as T.
+
+**T should now commit for readings like `A 80%, M 12%` and `A 70%, T 23%`, but it still won't catch every T.** The rule passed in the self-check using your readings, and it still needs a live test.
+
+Your `A 100%` and `A 98%` T readings look the same as a real A, so those stay A. For a reliable T, adjust your thumb until the top guesses show T or M with at least 10%, then hold it. The hold still needs 10 frames in a row, so if your reading keeps dipping below 10%, the count restarts.
+
+**Known risk:** M reads as A sometimes too, so an M showing `A 80%, M 15%` will now come out as T. An M that reads as M on top isn't affected. Check whether M still works for you, and if it's now coming out as T, tell me the readings.
+
+This rule is based on your readings alone, so your teammate's hand may need a different 10% cutoff.
+
+**Files changed**
+
+- Modified: `Assets/ASL/LetterClassifier.cs`, `Assets/ASL/Editor/AslSelfCheck.cs`, `README.md`
+
+### 9. Stopping repeated T and A letters
+
+**Prompt**
+
+> T still kinda bugs out because now it keeps re-triggering the letter, so ill sign T and output looks like TATAAT
+
+**Conversational output**
+
+That's a bug in how commits interact with the new rule. The reading drifts across the 10% line, so it flips between T and A, and each flip counts as a new letter. Any brief change also resets the "already committed" memory, so a held letter can commit again.
+
+I'm treating A and T as the same held letter until you sign something else:
+
+- If A commits first and the reading then settles on T, the `A` becomes `T`.
+- After a `T`, a drift back to A adds nothing.
+- Brief flickers will no longer reset the memory for any letter.
+
+There's no report yet and no compile errors, so Unity may be in Play mode from your testing. I'll wait in the background so I don't interrupt it.
+
+The fix is written, and I'm waiting on Unity's self-check. If Unity is in Play mode, the result will only come after you stop it. Your code changes won't take effect until then either, so stop Play mode before you test again.
+
+**Signing T should now give one `T` instead of `TATAAT`.** The self-check passed: a scripted T, A, T, A, A, T sequence now produces `T`, and it still needs your live test.
+
+**How spelling behaves now**
+- **A then T:** a held `A` turns into `T` if the reading settles on T.
+- **T then A:** the `T` stays, because a drift back to A adds nothing.
+- **Other letters:** different letters still commit normally, so A, B, A gives `ABA`.
+
+**Two things you'd do differently**
+- **Spelling A next to T:** for words like "AT" or "TA", drop your hand out of frame between the two letters. Without that, they merge into one `T`.
+- **Double letters:** flicking to another shape and back no longer repeats a letter, unless that other shape commits. Use `R`, or drop your hand out of frame and sign the letter again.
+
+**Files changed**
+
+- Modified: `Assets/ASL/LetterTemporal.cs`, `Assets/ASL/Editor/AslSelfCheck.cs`, `README.md`

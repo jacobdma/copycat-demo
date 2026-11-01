@@ -5,6 +5,12 @@ using UnityEngine.InputSystem;
 
 namespace Asl
 {
+    public enum AslMode
+    {
+        Words,
+        Letters,
+    }
+
     public enum AslResultKind
     {
         Sign,
@@ -47,10 +53,21 @@ namespace Asl
         public bool Mirror { get; private set; }
         public bool IsRecording => m_Segmenter.IsRecording;
         public float TrackingFps { get; private set; }
+        public AslMode Mode { get; private set; } = AslMode.Words;
+        public string SpelledText => m_Spelling.Text;
+        public char? CurrentLetter { get; private set; }
+        public string TopLetterGuesses => m_LetterClassifier != null ? m_LetterClassifier.TopGuesses : "";
+        public float CurrentLetterConfidence { get; private set; }
+        public float LetterProgress => m_Spelling.Progress;
+        public bool HandMoving { get; private set; }
 
         readonly SignSegmenter m_Segmenter = new SignSegmenter();
+        readonly OneEuroFilter m_LetterFilter = new OneEuroFilter();
+        readonly LetterMotionTracker m_LetterMotion = new LetterMotionTracker();
+        readonly SpellingBuffer m_Spelling = new SpellingBuffer();
         BlazeTracker m_Tracker;
         SignClassifier m_Classifier;
+        LetterClassifier m_LetterClassifier;
         int m_CameraIndex;
         float m_FpsTimer;
         int m_FpsFrames;
@@ -61,6 +78,7 @@ namespace Asl
             {
                 m_Tracker = new BlazeTracker();
                 m_Classifier = new SignClassifier();
+                m_LetterClassifier = new LetterClassifier();
             }
             catch (Exception exception)
             {
@@ -103,9 +121,15 @@ namespace Asl
             if (Camera == null || !Camera.isPlaying || !Camera.didUpdateThisFrame || Camera.width < 32)
                 return;
 
-            var tracking = m_Tracker.Track(Camera);
+            var tracking = m_Tracker.Track(Camera, Mode == AslMode.Letters);
             LastTracking = tracking;
             CountFrame();
+
+            if (Mode == AslMode.Letters)
+            {
+                UpdateLetters(tracking);
+                return;
+            }
 
             var frame = HolisticFrameBuilder.Build(tracking, Mirror);
             var clip = m_Segmenter.Add(frame, tracking.Hands.Count > 0, Time.unscaledTimeAsDouble);
@@ -123,12 +147,89 @@ namespace Asl
                 Mirror = !Mirror;
             if (keyboard.cKey.wasPressedThisFrame)
                 StartCamera(m_CameraIndex + 1);
-            if (keyboard.spaceKey.wasPressedThisFrame && m_Segmenter.IsRecording)
+            if (keyboard.lKey.wasPressedThisFrame)
+                SetMode(Mode == AslMode.Words ? AslMode.Letters : AslMode.Words);
+
+            if (Mode == AslMode.Letters)
+            {
+                if (keyboard.spaceKey.wasPressedThisFrame)
+                    m_Spelling.Space();
+                if (keyboard.backspaceKey.wasPressedThisFrame)
+                    m_Spelling.Backspace();
+                if (keyboard.rKey.wasPressedThisFrame)
+                    m_Spelling.Repeat();
+                if (keyboard.xKey.wasPressedThisFrame)
+                    m_Spelling.Clear();
+            }
+            else if (keyboard.spaceKey.wasPressedThisFrame && m_Segmenter.IsRecording)
             {
                 var clip = m_Segmenter.Finish();
                 if (clip != null)
                     ClassifyClip(clip);
             }
+        }
+
+        /// <summary>Switches between word and letter recognition, discarding any unfinished clip.</summary>
+        public void SetMode(AslMode mode)
+        {
+            if (mode == Mode)
+                return;
+
+            Mode = mode;
+            m_Segmenter.Finish();
+            ResetLetterTracking();
+            m_Spelling.Update(null, 0f, false);
+        }
+
+        void ResetLetterTracking()
+        {
+            m_LetterFilter.Reset();
+            m_LetterMotion.Reset();
+            m_LetterClassifier.Reset();
+            CurrentLetter = null;
+            CurrentLetterConfidence = 0f;
+            HandMoving = false;
+        }
+
+        void UpdateLetters(TrackingResult tracking)
+        {
+            if (tracking.Hands.Count == 0)
+            {
+                ResetLetterTracking();
+                m_Spelling.Update(null, 0f, false);
+                return;
+            }
+
+            var time = Time.unscaledTimeAsDouble;
+            var landmarks = tracking.Hands[0].Landmarks;
+            var points = new Vector2[landmarks.Length];
+            for (var i = 0; i < landmarks.Length; i++)
+            {
+                // The model's own app reads a flipped camera image, so this matches it.
+                points[i] = new Vector2((1f - landmarks[i].x) * Camera.width, landmarks[i].y * Camera.height);
+            }
+
+            var smoothed = m_LetterFilter.Filter(points, time);
+            var (shape, confidence) = m_LetterClassifier.Classify(LetterSkeletonRenderer.Render(smoothed));
+            m_LetterMotion.Update(smoothed, time, shape);
+
+            // J and Z need movement, so the model's still-frame reading of them means I and D.
+            var letter = shape == 'j' ? 'i' : shape == 'z' ? 'd' : shape;
+            HandMoving = m_LetterMotion.IsMoving();
+            CurrentLetter = letter;
+            CurrentLetterConfidence = confidence;
+
+            var motion = m_LetterMotion.Detect();
+            if (motion != null)
+            {
+                m_Spelling.CommitMotion(motion.Value, letter, time);
+                m_LetterMotion.Lock(motion.Value);
+                ResultRecognized?.Invoke(new AslResult(AslResultKind.Letter, char.ToUpperInvariant(motion.Value).ToString(), confidence, time));
+                return;
+            }
+
+            if (m_Spelling.Update(letter, confidence, HandMoving, time) != null)
+                ResultRecognized?.Invoke(new AslResult(AslResultKind.Letter, char.ToUpperInvariant(letter).ToString(), confidence, time));
         }
 
         void ClassifyClip(List<float[]> clip)
@@ -161,6 +262,7 @@ namespace Asl
 
             m_Tracker?.Dispose();
             m_Classifier?.Dispose();
+            m_LetterClassifier?.Dispose();
         }
     }
 }

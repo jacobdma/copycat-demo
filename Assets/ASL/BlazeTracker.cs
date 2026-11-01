@@ -268,12 +268,15 @@ namespace Asl
             return new Worker(ModelLoader.Load(asset), BackendType.GPUCompute);
         }
 
-        public TrackingResult Track(Texture texture)
+        /// <summary>Tracks one frame. Letter recognition only needs hands, so it can skip pose and face.</summary>
+        public TrackingResult Track(Texture texture, bool handsOnly = false)
         {
             var result = new TrackingResult();
-            TrackPose(texture, result);
+            if (!handsOnly)
+                TrackPose(texture, result);
             TrackHands(texture, result);
-            TrackFace(texture, result);
+            if (!handsOnly)
+                TrackFace(texture, result);
             return result;
         }
 

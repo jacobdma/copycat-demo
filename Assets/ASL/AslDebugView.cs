@@ -28,6 +28,9 @@ namespace Asl
 
         void OnResult(AslResult result)
         {
+            if (result.Kind == AslResultKind.Letter)
+                return; // Letters appear in the spelled text instead.
+
             m_Word = result.Label;
             m_History.Insert(0, $"{result.Label} ({result.Confidence:P0})");
             if (m_History.Count > MaxHistory)
@@ -115,11 +118,33 @@ namespace Asl
             GUI.DrawTexture(new Rect(0, 0, 420, 330), Texture2D.whiteTexture);
             GUI.color = Color.white;
 
-            var word = m_Recognizer.IsRecording ? "Signing..." : (m_Word.Length > 0 ? m_Word : "Raise your hands and sign");
+            var letters = m_Recognizer.Mode == AslMode.Letters;
+            var spelled = m_Recognizer.SpelledText;
+            var word = letters
+                ? (spelled.Length > 0 ? spelled : "Hold a letter still")
+                : m_Recognizer.IsRecording ? "Signing..." : (m_Word.Length > 0 ? m_Word : "Raise your hands and sign");
             GUI.Label(wordRect, word, m_WordStyle);
 
             GUILayout.BeginArea(new Rect(12, 8, 400, 320));
             GUILayout.Label(m_Recognizer.Status, m_TextStyle);
+            GUILayout.Label($"Mode: {m_Recognizer.Mode} (L to switch)", m_TextStyle);
+
+            if (letters)
+            {
+                GUILayout.Label($"Tracking: {m_Recognizer.TrackingFps:0} fps", m_TextStyle);
+                var current = m_Recognizer.CurrentLetter;
+                GUILayout.Label(current == null
+                    ? "Letter: no hand"
+                    : $"Letter: {char.ToUpperInvariant(current.Value)} {m_Recognizer.CurrentLetterConfidence:P0}  hold {m_Recognizer.LetterProgress:P0}{(m_Recognizer.HandMoving ? "  (moving)" : "")}", m_TextStyle);
+                if (current != null)
+                    GUILayout.Label($"Top guesses: {m_Recognizer.TopLetterGuesses}", m_TextStyle);
+                GUILayout.Label("Space: space   Backspace: delete", m_TextStyle);
+                GUILayout.Label("R: repeat letter   X: clear", m_TextStyle);
+                GUILayout.Label("C: next camera", m_TextStyle);
+                GUILayout.EndArea();
+                return;
+            }
+
             GUILayout.Label($"Tracking: {m_Recognizer.TrackingFps:0} fps   Mirror input: {(m_Recognizer.Mirror ? "on" : "off")}", m_TextStyle);
             var faceSource = m_Recognizer.LastTracking == null ? "-" : m_Recognizer.LastTracking.HasFace ? "mesh" : m_Recognizer.LastTracking.HasPose ? "estimated from pose" : "none";
             GUILayout.Label($"Face: {faceSource}", m_TextStyle);
