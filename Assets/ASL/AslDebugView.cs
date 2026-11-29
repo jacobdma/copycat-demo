@@ -174,6 +174,7 @@ namespace Asl
             var demo = new GameObject("ASL Demo");
             demo.AddComponent<AslRecognizer>();
             demo.AddComponent<AslDebugView>();
+            demo.AddComponent<AslAppFlow>();     // starts at the Welcome screen
         }
     }
 }

@@ -69,6 +69,7 @@ namespace Asl
         SignClassifier m_Classifier;
         LetterClassifier m_LetterClassifier;
         int m_CameraIndex;
+        bool m_RecognitionActive;
         float m_FpsTimer;
         int m_FpsFrames;
 
@@ -88,7 +89,35 @@ namespace Asl
                 return;
             }
 
-            StartCamera(0);
+            // The camera opens when the onboarding flow first needs it (see BeginCamera).
+            Status = "Camera starts on the camera screen";
+        }
+
+        /// <summary>
+        /// Opens the webcam if it isn't open yet. AslAppFlow calls this on the "frame yourself" screen
+        /// and on the recognition screen.
+        /// </summary>
+        public void BeginCamera()
+        {
+            if (Camera == null && m_Tracker != null)
+                StartCamera(0);
+        }
+
+        /// <summary>
+        /// Turns word and letter recognition, and its keys, on or off. Tracking keeps running while it is
+        /// off, so the onboarding camera preview still shows hand and pose points.
+        /// </summary>
+        public void SetRecognitionActive(bool active)
+        {
+            if (active == m_RecognitionActive)
+                return;
+
+            m_RecognitionActive = active;
+            if (!active && m_LetterClassifier != null)
+            {
+                m_Segmenter.Finish();               // discard a half-signed word when leaving the screen
+                ResetLetterTracking();
+            }
         }
 
         void StartCamera(int index)
@@ -116,7 +145,8 @@ namespace Asl
 
         void Update()
         {
-            HandleKeys();
+            if (m_RecognitionActive)
+                HandleKeys();
 
             if (Camera == null || !Camera.isPlaying || !Camera.didUpdateThisFrame || Camera.width < 32)
                 return;
@@ -124,6 +154,9 @@ namespace Asl
             var tracking = m_Tracker.Track(Camera, Mode == AslMode.Letters);
             LastTracking = tracking;
             CountFrame();
+
+            if (!m_RecognitionActive)
+                return;
 
             if (Mode == AslMode.Letters)
             {
