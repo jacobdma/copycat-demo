@@ -1,0 +1,145 @@
+target_word,model_label,source_gloss,dataset,lists
+below,below,,MISSING from ASL Citizen,copycat
+leg,leg,,MISSING from ASL Citizen,phrases
+stroller,stroller,,MISSING from ASL Citizen,phrases
+wagon,wagon,,MISSING from ASL Citizen,copycat
+broken,break,BREAK,alias of break,phrases
+dish,plate,PLATE,alias of plate,phrases
+gentle,soft,SOFT,alias of soft,phrases
+above,above,ABOVE,asl_citizen,copycat
+away,away,AWAY,asl_citizen,phrases
+baby,baby,BABY,asl_citizen,popsign
+babysitter,babysitter,BABYSITTER,asl_citizen,phrases
+ball,ball,BALL,asl_citizen,phrases
+banana,banana,BANANA,asl_citizen,popsign
+bathroom,bathroom,BATHROOM,asl_citizen,popsign
+big,big,BIG,asl_citizen,phrases
+blanket,blanket,BLANKET,asl_citizen,phrases
+bottle,bottle,BOTTLE,asl_citizen,phrases
+box,box,BOX,asl_citizen,copycat
+bread,bread,BREAD,asl_citizen,phrases
+break,break,BREAK,asl_citizen,phrases
+broom,broom,SWEEP,asl_citizen,phrases
+candy,candy,CANDY,asl_citizen,phrases
+careful,careful,CAREFUL,asl_citizen,popsign
+cold,cold,COLD,asl_citizen,phrases
+cookie,cookie,COOKIE,asl_citizen,phrases
+couch,couch,COUCH,asl_citizen,phrases
+cup,cup,CUP,asl_citizen,phrases
+dark,dark,DARK,asl_citizen,phrases
+eat,eat,EAT,asl_citizen,popsign
+feed,feed,FEED,asl_citizen,phrases
+friend,friend,FRIEND,asl_citizen,phrases
+good,good,GOOD,asl_citizen,popsign
+grey,grey,GRAY,asl_citizen,copycat
+help,help,HELP,asl_citizen,phrases
+how,how,HOW,asl_citizen,phrases
+hug,hug,HUG,asl_citizen,phrases
+hurt,hurt,HURT,asl_citizen,phrases
+i,i,ME,asl_citizen,popsign|phrases
+in,in,IN,asl_citizen,copycat
+juice,juice,JUICE,asl_citizen,popsign|phrases
+kick,kick,KICK,asl_citizen,phrases
+kitchen,kitchen,KITCHEN,asl_citizen,phrases
+love,love,LOVE,asl_citizen,popsign
+medicine,medicine,MEDICINE,asl_citizen,popsign
+monkey,monkey,MONKEY,asl_citizen,copycat
+more,more,MORE,asl_citizen,popsign
+need,need,NEED,asl_citizen,phrases
+other,other,OTHER,asl_citizen,phrases
+out,out,OUT,asl_citizen,phrases
+oven,oven,BAKE,asl_citizen,phrases
+pants,pants,PANTS,asl_citizen,phrases
+plant,plant,PLANT,asl_citizen,phrases
+plate,plate,PLATE,asl_citizen,phrases
+push,push,PUSH,asl_citizen,phrases
+rock,rock,ROCK,asl_citizen,phrases
+school,school,SCHOOL,asl_citizen,phrases
+sing,sing,SING,asl_citizen,phrases
+sky,sky,HEAVEN,asl_citizen,phrases
+snake,snake,SNAKE,asl_citizen,copycat
+soap,soap,SOAP,asl_citizen,popsign
+sock,sock,SOCKS,asl_citizen,phrases
+soft,soft,SOFT,asl_citizen,phrases
+some,some,SOME,asl_citizen,phrases
+spoon,spoon,SPOON,asl_citizen,phrases
+stop,stop,STOP,asl_citizen,popsign
+sweet,sweet,SWEET,asl_citizen,popsign
+toast,toast,TOAST,asl_citizen,phrases
+today,today,TODAY,asl_citizen,phrases
+under,under,UNDER,asl_citizen,phrases
+wall,wall,WALL,asl_citizen,copycat
+want,want,WANT,asl_citizen,popsign
+you,you,YOU,asl_citizen,popsign
+good night,good+night,GOOD;NIGHT,composite,phrases
+airplane,airplane,AIRPLANE,popsign_v1 + asl_citizen,phrases
+apple,apple,APPLE,popsign_v1 + asl_citizen,popsign
+bath,bath,BATH,popsign_v1 + asl_citizen,phrases
+bed,bed,BED,popsign_v1 + asl_citizen,copycat|phrases
+bird,bird,BIRD,popsign_v1 + asl_citizen,phrases
+black,black,BLACK,popsign_v1 + asl_citizen,copycat
+blue,blue,BLUE,popsign_v1 + asl_citizen,copycat
+book,book,BOOK,popsign_v1 + asl_citizen,popsign|phrases
+car,car,CAR,popsign_v1 + asl_citizen,popsign|phrases
+cereal,cereal,CEREAL,popsign_v1 + asl_citizen,phrases
+chair,chair,CHAIR,popsign_v1 + asl_citizen,copycat|phrases
+dog,dog,DOG,popsign_v1 + asl_citizen,phrases
+doll,doll,DOLL,popsign_v1 + asl_citizen,phrases
+drink,drink,DRINK,popsign_v1 + asl_citizen,popsign
+duck,duck,DUCK,popsign_v1 + asl_citizen,phrases
+fast,fast,FAST,popsign_v1 + asl_citizen,phrases
+finish,finish,FINISH,popsign_v1 + asl_citizen,phrases
+flag,flag,FLAG,popsign_v1 + asl_citizen,phrases
+flower,flower,FLOWER,popsign_v1 + asl_citizen,phrases
+flowers,flower,FLOWER,popsign_v1 + asl_citizen,copycat
+girl,girl,GIRL,popsign_v1 + asl_citizen,phrases
+go,go,GO,popsign_v1 + asl_citizen,popsign
+happy,happy,HAPPY,popsign_v1 + asl_citizen,popsign
+hat,hat,HAT,popsign_v1 + asl_citizen,phrases
+head,head,HEAD,popsign_v1 + asl_citizen,phrases
+hello,hello,HELLO,popsign_v1 + asl_citizen,popsign
+hi,hello,HELLO,popsign_v1 + asl_citizen,phrases
+home,home,HOME,popsign_v1 + asl_citizen,popsign|phrases
+hot,hot,HOT,popsign_v1 + asl_citizen,popsign
+hungry,hungry,HUNGRY,popsign_v1 + asl_citizen,popsign
+jump,jump,JUMP,popsign_v1 + asl_citizen,phrases
+kiss,kiss,KISS,popsign_v1 + asl_citizen,phrases
+lamp,lamp,LAMP,popsign_v1 + asl_citizen,phrases
+lion,lion,LION,popsign_v1 + asl_citizen,copycat|phrases
+milk,milk,MILK,popsign_v1 + asl_citizen,popsign|phrases
+moon,moon,MOON,popsign_v1 + asl_citizen,phrases
+mouse,mouse,MOUSE,popsign_v1 + asl_citizen,phrases
+my,minemy,MY,popsign_v1 + asl_citizen,popsign
+night,night,NIGHT,popsign_v1 + asl_citizen,phrases
+nose,nose,NOSE,popsign_v1 + asl_citizen,phrases
+now,now,NOW,popsign_v1 + asl_citizen,popsign
+orange,orange,ORANGE,popsign_v1 + asl_citizen,copycat
+outside,outside,OUTSIDE,popsign_v1 + asl_citizen,phrases
+please,please,PLEASE,popsign_v1 + asl_citizen,popsign|phrases
+pretty,pretty,PRETTY,popsign_v1 + asl_citizen,phrases
+radio,radio,RADIO,popsign_v1 + asl_citizen,phrases
+rain,rain,RAIN,popsign_v1 + asl_citizen,phrases
+sick,sick,SICK,popsign_v1 + asl_citizen,popsign
+smile,smile,SMILE,popsign_v1 + asl_citizen,phrases
+table,table,TABLE,popsign_v1 + asl_citizen,phrases
+television,TV,TV,popsign_v1 + asl_citizen,phrases
+thank you,thankyou,THANKYOU,popsign_v1 + asl_citizen,phrases
+that,that,THAT,popsign_v1 + asl_citizen,popsign
+thirsty,thirsty,THIRSTY,popsign_v1 + asl_citizen,popsign
+toy,toy,TOY,popsign_v1 + asl_citizen,popsign
+wait,wait,WAIT,popsign_v1 + asl_citizen,phrases
+water,water,WATER,popsign_v1 + asl_citizen,popsign|phrases
+where,where,WHERE,popsign_v1 + asl_citizen,popsign|phrases
+white,white,WHITE,popsign_v1 + asl_citizen,copycat
+who,who,WHO,popsign_v1 + asl_citizen,phrases
+yesterday,yesterday,YESTERDAY,popsign_v1 + asl_citizen,popsign
+alligator,alligator,,popsign_v1 only,copycat
+dad,dad,,popsign_v1 only,popsign
+eye,eye,,popsign_v1 only,phrases
+food,food,,popsign_v1 only,popsign
+grandma,grandma,,popsign_v1 only,phrases
+kitty,kitty,,popsign_v1 only,phrases
+look,look,,popsign_v1 only,popsign
+mom,mom,,popsign_v1 only,popsign|phrases
+shoe,shoe,,popsign_v1 only,phrases
+tooth,tooth,,popsign_v1 only,phrases

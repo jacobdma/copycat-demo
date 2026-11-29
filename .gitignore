@@ -129,3 +129,13 @@ Desktop.ini
 .claude/
 CLAUDE.local.md
 docs/
+
+# ASL training: large datasets and run outputs stay local (scripts and vocab files are tracked)
+/Assets/ASL/Training~/data/
+/Assets/ASL/Training~/out/run80/
+/Assets/ASL/Training~/finish_and_cleanup.*
+/Assets/ASL/Training~/out/final/signs_model.tflite
+# Original 250-sign model: also in git history at 1033321
+/Assets/ASL/Training~/v1_original/
+# Local recovery backups
+/Recovery~/

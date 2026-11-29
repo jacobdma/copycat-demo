@@ -19,14 +19,13 @@ namespace Asl
     }
 
     /// <summary>
-    /// Runs the 250-sign Kaggle ASL Signs winning model in the TensorFlow Lite runtime.
-    /// Inference Engine cannot import this model because it does not implement the IF
+    /// Runs the signs model (the Kaggle ASL Signs 1st-place architecture) in the TensorFlow Lite
+    /// runtime. The word count comes from signs_labels.json: 250 for the original model, 315 for the
+    /// retrained one. Inference Engine cannot import this model because it does not implement the IF
     /// operator used by the model's built-in preprocessing.
     /// </summary>
     public sealed class SignClassifier : IDisposable
     {
-        const int ClassCount = 250;
-
         static readonly Dictionary<string, string> s_DisplayNames = new Dictionary<string, string>
         {
             { "callonphone", "call on phone" },
@@ -38,12 +37,21 @@ namespace Asl
             { "minemy", "mine/my" },
             { "thankyou", "thank you" },
             { "weus", "we/us" },
+            // Words the retrained model shares with another word, because ASL signs them the same
+            // way or close to it (see Training~/vocab.csv).
+            { "hello", "hello/hi" },
+            { "TV", "TV/television" },
+            { "i", "I/me" },
+            { "break", "break/broken" },
+            { "plate", "plate/dish" },
+            { "soft", "soft/gentle" },
         };
 
         readonly Interpreter m_Interpreter;
         readonly InterpreterOptions m_Options;
-        readonly string[] m_Labels = new string[ClassCount];
-        readonly float[] m_Scores = new float[ClassCount];
+        readonly int ClassCount;
+        readonly string[] m_Labels;
+        readonly float[] m_Scores;
 
         public SignClassifier()
         {
@@ -52,7 +60,11 @@ namespace Asl
             if (model == null || labels == null)
                 throw new InvalidOperationException("Missing signs model or labels in Resources/ASL.");
 
-            foreach (Match match in Regex.Matches(labels.text, "\"([^\"]+)\"\\s*:\\s*(\\d+)"))
+            var matches = Regex.Matches(labels.text, "\"([^\"]+)\"\\s*:\\s*(\\d+)");
+            ClassCount = matches.Count;
+            m_Labels = new string[ClassCount];
+            m_Scores = new float[ClassCount];
+            foreach (Match match in matches)
             {
                 var raw = match.Groups[1].Value;
                 m_Labels[int.Parse(match.Groups[2].Value)] = s_DisplayNames.TryGetValue(raw, out var name) ? name : raw;

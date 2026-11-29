@@ -413,3 +413,46 @@ The fix is written, and I'm waiting on Unity's self-check. If Unity is in Play m
 **Files changed**
 
 - Modified: `Assets/ASL/LetterTemporal.cs`, `Assets/ASL/Editor/AslSelfCheck.cs`, `README.md`
+
+### 10. Retrained signs model for the PopSign, CopyCat and Phrases vocabularies
+
+**Prompt**
+
+> does the current model have reach for all of these words? [PopSign, CopyCat sentence and PopSign Phrases vocabulary lists] . if not, can we figure out a way to swap it for one that does?
+
+**Conversational output**
+
+**Does the current model cover these words? No, only about half.** It knows the 250 signs from the original PopSign set:
+
+| List | Covered | Examples of missing words |
+|---|---|---|
+| PopSign | 25 of 41 | i, you, love, want, eat, more, good, stop, bathroom |
+| CopyCat sentences | 9 of 18 | above, below, in, box, grey, monkey, snake, wagon, wall |
+| Phrases | 46 of 97 | ball, cookie, cup, help, hug, friend, big, cold, today |
+
+I couldn't find a ready-made model that covers all of these and accepts the tracking points our pipeline produces. The expanded PopSign v2 dataset, which adds 313 signs, doesn't appear to be public. So the plan you approved retrains the same model on the original PopSign data plus video clips of the missing words from Microsoft's ASL Citizen dataset (2,731 signs from 52 signers). The new model then drops into Unity with a new word list.
+
+Of the 13 missing words, 8 can use a standard ASL equivalent: i→ME, sock→SOCKS, broken→BREAK, broom→SWEEP, oven→BAKE, dish→PLATE, gentle→SOFT and sky→HEAVEN. **below, leg, stroller and wagon aren't in ASL Citizen at all**, and you chose to leave them out for now.
+
+The CPU machine ran about 16 hours instead of about 2, because my auto-delete timer on your Mac stopped counting while the Mac was asleep. Extraction also stalled partway through, with the workers stuck, and I didn't notice until I checked back. Together that used about $7.50 more than planned, and it's my mistake.
+
+Training was killed for running out of memory before the first step. The pod's memory limit is about 30 GB, and my loader made several full copies of the 5.4 GB dataset.
+
+During epoch 25, one batch produced NaN in half precision. The trainable weights recovered, but BatchNorm's running averages, which the model uses only when predicting, absorbed the NaN and stayed NaN. Recomputing just those averages from the trained weights fixed it, and the exported TFLite file agrees with the Keras model on 200 of 200 test clips.
+
+**The new model is in Unity: 315 words, up from 250.** It hasn't been tested live yet.
+
+| Check (signers not in training) | New model | Original model |
+|---|---|---|
+| ASL Citizen webcam clips, original 250 words | **93.5%** | 75.0% |
+| ASL Citizen webcam clips, 65 new words | **92.7%** | can't recognize them |
+| Kaggle phone clips, held-out signer | 55.3% | no fair score (trained on this signer) |
+
+- **No signer leakage:** none of the ASL Citizen test signers appear in training.
+- **Phone clips:** the new model is likely weaker than the original on footage like the original PopSign data. It trained for 80 epochs instead of 300 and skipped the adversarial-weight pass.
+- **License:** ASL Citizen is licensed for non-commercial research only, so the retrained model is limited to non-commercial use as well.
+
+**Files changed**
+
+- Added: `Assets/ASL/Training~/` with `vocab.csv`, `videos.csv`, `mapping.json`, `signs_labels_v2.json`, `extract_landmarks.py`, `pack_landmarks.py`, `prep_kaggle.py`, `train.py`, `validate.py`, `out/final/` (trained weights and evaluation report). The packed training data (`data/`) stays local and is git-ignored
+- Modified: `Assets/Resources/ASL/signs_model.bytes`, `Assets/Resources/ASL/signs_labels.json` (new 315-sign model), `Assets/ASL/SignClassifier.cs` (word count read from the labels; merged-word display names), `Assets/ASL/CREDITS.md`, `README.md`
