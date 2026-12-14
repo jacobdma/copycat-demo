@@ -45,6 +45,9 @@ namespace Asl
 
         public event Action<AslResult> ResultRecognized;
 
+        /// <summary>Every finished word clip's top guesses, accepted or not. The copycat game checks these.</summary>
+        public event Action<SignScore[]> SignClassified;
+
         public WebCamTexture Camera { get; private set; }
         public TrackingResult LastTracking { get; private set; }
         public SignScore[] LastScores { get; private set; }
@@ -94,8 +97,7 @@ namespace Asl
         }
 
         /// <summary>
-        /// Opens the webcam if it isn't open yet. AslAppFlow calls this on the "frame yourself" screen
-        /// and on the recognition screen.
+        /// Opens the webcam if it isn't open yet. CopycatFlow calls this from the device setup screen on.
         /// </summary>
         public void BeginCamera()
         {
@@ -194,12 +196,21 @@ namespace Asl
                 if (keyboard.xKey.wasPressedThisFrame)
                     m_Spelling.Clear();
             }
-            else if (keyboard.spaceKey.wasPressedThisFrame && m_Segmenter.IsRecording)
+            else if (keyboard.spaceKey.wasPressedThisFrame)
             {
-                var clip = m_Segmenter.Finish();
-                if (clip != null)
-                    ClassifyClip(clip);
+                FinishSign();
             }
+        }
+
+        /// <summary>Ends the word being signed now and classifies it, instead of waiting for the hands to drop.</summary>
+        public void FinishSign()
+        {
+            if (Mode != AslMode.Words || !m_Segmenter.IsRecording)
+                return;
+
+            var clip = m_Segmenter.Finish();
+            if (clip != null)
+                ClassifyClip(clip);
         }
 
         /// <summary>Switches between word and letter recognition, discarding any unfinished clip.</summary>
@@ -270,6 +281,7 @@ namespace Asl
             LastScores = m_Classifier.Classify(clip, 3);
             var best = LastScores[0];
             LastClipAccepted = best.Score >= AcceptThreshold;
+            SignClassified?.Invoke(LastScores);
             if (LastClipAccepted)
                 ResultRecognized?.Invoke(new AslResult(AslResultKind.Sign, best.Label, best.Score, Time.unscaledTimeAsDouble));
         }

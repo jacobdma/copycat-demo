@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Asl
 {
-    /// <summary>Temporary view until the Figma UI exists: camera, skeleton, recognized word and history.</summary>
+    /// <summary>Developer view (F1 in the copycat flow): camera, skeleton, recognized word and history.</summary>
     [RequireComponent(typeof(AslRecognizer))]
     public sealed class AslDebugView : MonoBehaviour
     {
@@ -174,7 +174,7 @@ namespace Asl
             var demo = new GameObject("ASL Demo");
             demo.AddComponent<AslRecognizer>();
             demo.AddComponent<AslDebugView>();
-            demo.AddComponent<AslAppFlow>();     // starts at the Welcome screen
+            demo.AddComponent<CopycatFlow>();    // starts at the copycat Welcome screen
         }
     }
 }

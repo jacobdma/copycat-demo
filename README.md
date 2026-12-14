@@ -16,6 +16,14 @@ Keys in letter mode: `Space` adds a space, `Backspace` deletes, `R` repeats the 
 
 Model and code credits are in `Assets/ASL/CREDITS.md`.
 
+## Packaging for testers
+
+In Unity, use **ASL → Build for Testers** (macOS, Windows, or both). It writes zips to `Builds/testers/`,
+each with a "How to run" note covering first launch, camera access and the keys. The Mac build runs
+on Apple silicon and Intel. Windows builds need **Windows Build Support (Mono)** added to Unity
+6000.6.7f1 in Unity Hub, and a Unity restart after installing it. The builds aren't signed by Apple or Microsoft, so testers see a one-time
+security prompt; the notes explain it.
+
 ## Build log
 
 ### 1. Webcam, hand and pose tracking, signs model, on-screen word
@@ -456,3 +464,61 @@ During epoch 25, one batch produced NaN in half precision. The trainable weights
 
 - Added: `Assets/ASL/Training~/` with `vocab.csv`, `videos.csv`, `mapping.json`, `signs_labels_v2.json`, `extract_landmarks.py`, `pack_landmarks.py`, `prep_kaggle.py`, `train.py`, `validate.py`, `out/final/` (trained weights and evaluation report). The packed training data (`data/`) stays local and is git-ignored
 - Modified: `Assets/Resources/ASL/signs_model.bytes`, `Assets/Resources/ASL/signs_labels.json` (new 315-sign model), `Assets/ASL/SignClassifier.cs` (word count read from the labels; merged-word display names), `Assets/ASL/CREDITS.md`, `README.md`
+
+### 12. Packaging the demo for other laptops
+
+**Prompt**
+
+> lets start on the build plan for other laptops. i just need a way to package it and send it out for others to test
+
+**Conversational output**
+
+Here's the plan: a one-click **ASL → Build for Testers** menu in Unity that builds the Mac and Windows versions and zips them, plus a short guide for testers.
+
+Your Unity install only has **Mac** build support, so you can't build for Windows yet. To add it, open Unity Hub, go to Installs, open the menu for 6000.6.7f1, choose **Add modules**, and pick **Windows Build Support (Mono)**.
+
+Unity stopped the build on purpose: `WebCamTexture class is used but Camera Usage Description is empty`. I set the camera message through Unity's iOS setting, assuming macOS reads the same field, and it doesn't. I'll set that field directly through Unity's serialized PlayerSettings, then rebuild.
+
+The Mac build worked:
+- **Build:** succeeded, 0 errors, 212 MB, zipped to **87 MB**.
+- **Camera message:** present in `Info.plist`.
+- **Signature:** re-signed and verified.
+- **Chips:** contains both Intel (`x86_64`) and Apple Silicon (`arm64`) code.
+
+The app ran and closed cleanly, and its log has no errors, exceptions or load failures.
+
+The Windows build failed because Unity hadn't loaded the Windows module yet. It only loads newly installed build modules when the editor restarts. After the restart, the Windows build succeeded with 0 errors, and the TFLite DLL is included; the zip is 83 MB.
+
+**Files changed**
+
+- Added: `Assets/ASL/Editor/AslBuild.cs`
+- Modified: `ProjectSettings/ProjectSettings.asset` (app name, company, bundle ID, windowed 1280×800, camera usage description), `README.md`
+
+### 13. Copycat onboarding from Figma
+
+**Prompt**
+
+> https://www.figma.com/design/oqFUaUefQaJLs84WJWW74S/Onboarding-Figma-Prototype?node-id=0-1&p=f&t=Ra8jWexMix9oCAEX-0. everything under "copycat" should be included. note: some screens are meant to be transparent with the camera
+
+**Conversational output**
+
+The "copycat" section has 10 screens. The project already had an onboarding flow that drew whole-screen images with invisible buttons over them, so I replaced it with real uGUI built in code, the same no-scene-setup way the rest of the demo works.
+
+Choices you made: the dark panels show the live camera, the copycat flow replaces the old one, it is built as real uGUI, and framing and signing run on live tracking.
+
+- **Screens:** welcome, device setup, body framing (with the large check), the Help Iris tutorial, sign "MONKEY", the recognized state, the star moving to Iris, and success.
+- **Live parts:** the four framing cards (face, left hand, right hand, body) and the skeleton colors come from tracking. Signing MONKEY uses the recognizer and moves on when it matches.
+- **Instruction GIFs:** converted to MP4 and played with Unity's VideoPlayer, with working 0.5x and replay buttons.
+- **Images:** Figma's PNG exports have the parent background baked in, so the icons and buttons were re-exported as SVG, stripped to the one element, and rasterized at 3x with transparency.
+- **Fonts:** Poppins Medium and Bold, from Google Fonts (OFL).
+- **Flow end:** per the design note, it ends on the success screen. Its button starts over, so the demo is ready for the next person.
+
+I ran Unity in batch mode: it compiled with no errors and rendered all 10 screens to `Logs/copycat/`, which I compared against the Figma frames. I have not yet played it with a live camera.
+
+Keys: `N` skips a step, `F1` shows the old developer recognition view.
+
+**Files changed**
+
+- Added: `Assets/ASL/Copycat/` (`UiKit.cs`, `CameraPanel.cs`, `VideoPanel.cs`, `CopycatView.cs`, `CopycatFlow.cs`), `Assets/ASL/Editor/CopycatImport.cs`, `Assets/ASL/Editor/CopycatCapture.cs`, `Assets/Resources/ASL/UI/` (images, `Video/`, `Fonts/`)
+- Modified: `Assets/ASL/AslRecognizer.cs` (`SignClassified` event, public `FinishSign`), `Assets/ASL/AslDebugView.cs` (starts `CopycatFlow`), `README.md`
+- Removed: `Assets/ASL/AslAppFlow.cs`, the five `screen_*.png` images
